@@ -9,10 +9,12 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 
 	"github.com/SailinEast/assignment1/library"
+	"github.com/SailinEast/assignment1/shapes"
 )
 
 type Exercise int
@@ -35,7 +37,7 @@ func main() {
 		case Library:
 			displayLibrary()
 		case Shapes:
-			panic("not implemented")
+			displayShapes()
 		case Company:
 			panic("not implemented")
 		case Bank:
@@ -91,6 +93,19 @@ func displayLibrary() {
 		if err != nil {
 			fmt.Println("Error:", err)
 		}
+	}
+}
+
+func displayShapes() {
+	shapesList := []shapes.Shape{
+		shapes.Rectangle{Width: 12.75, Height: 3.33},
+		shapes.Circle{Radius: 0.75},
+		shapes.Square{Side: 142.857},
+		shapes.Triangle{SideA: 3.0, SideB: 4.0, SideC: 5.0},
+	}
+	for _, shape := range shapesList {
+		fmt.Printf("%-10s area: %10.2f perimeter: %10.2f\n",
+			reflect.TypeOf(shape).Name(), shape.Area(), shape.Perimeter())
 	}
 }
 
