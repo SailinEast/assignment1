@@ -5,100 +5,122 @@ import (
 	"testing"
 )
 
-type env struct {
-	lib   *Library
-	books [2]Book
-}
-
-func newEnv() *env {
-	return &env{
-		lib: NewLibrary(),
-		books: [2]Book{
-			{ID: "B1", Title: "The Sussy World", Author: "Sussus Amogus", IsBorrowed: false},
-			{ID: "B2", Title: "Goodbye, World", Author: "AM", IsBorrowed: true},
-		},
+func newSeededLibrary(t *testing.T, books ...Book) *Library {
+	t.Helper()
+	lib := NewLibrary()
+	for _, book := range books {
+		if err := lib.AddBook(book); err != nil {
+			t.Fatalf("setup AddBook(%q) failed: %v", book.ID, err)
+		}
 	}
-}
-
-func (e *env) init() {
-	for _, book := range e.books {
-		_ = e.lib.AddBook(book)
-	}
+	return lib
 }
 
 func TestLibrary_AddBook(t *testing.T) {
-	env := newEnv()
-	emptyBook := Book{ID: "\n", Title: "\r\n", Author: "   \n  \r\n", IsBorrowed: false}
+	tests := []struct {
+		name    string
+		book    Book
+		wantErr bool
+	}{
+		{
+			"valid add",
+			Book{ID: "B1", Title: "The Sussy World", Author: "Sussus Amogus", IsBorrowed: false},
+			false,
+		},
+		{
+			"empty book",
+			Book{ID: "\n", Title: "\r\n", Author: "   \n  \r\n", IsBorrowed: false},
+			true,
+		},
+		{
+			"duplicate book id",
+			Book{ID: "B2", Title: "Goodbye, World", Author: "AM", IsBorrowed: true},
+			true,
+		},
+	}
 
-	err := env.lib.AddBook(env.books[0])
-	err2 := env.lib.AddBook(emptyBook)
-	err3 := env.lib.AddBook(env.books[0])
-
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if err2 == nil {
-		t.Errorf("book with empty data was added")
-	}
-	if err3 == nil {
-		t.Errorf("duplicate book was added")
-	}
-	if len(env.lib.Books) != 1 {
-		t.Errorf("book wasn't added")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			lib := newSeededLibrary(t,
+				Book{ID: "B2", Title: "Goodbye, World", Author: "AM", IsBorrowed: true},
+			)
+			if err := lib.AddBook(tt.book); (err != nil) != tt.wantErr {
+				t.Errorf("AddBook(%+v) error = %v, wantErr: %v", tt.book, err, tt.wantErr)
+			}
+			if !tt.wantErr && len(lib.Books) != 2 {
+				t.Errorf("got %d books, want 2", len(lib.Books))
+			}
+			if tt.wantErr && len(lib.Books) != 1 {
+				t.Errorf("got %d books, want 1", len(lib.Books))
+			}
+		})
 	}
 }
 
 func TestLibrary_BorrowBook(t *testing.T) {
-	env := newEnv()
-	env.init()
+	tests := []struct {
+		name    string
+		id      string
+		wantErr bool
+	}{
+		{"valid borrow", "B1", false},
+		{"non-existent book", "IDoNotExist", true},
+		{"already borrowed", "B2", true},
+	}
 
-	err := env.lib.BorrowBook("B1")
-	err2 := env.lib.BorrowBook("IDoNotExist")
-	err3 := env.lib.BorrowBook("B1")
-
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if err2 == nil {
-		t.Errorf("borrowed a non-existent book")
-	}
-	if err3 == nil {
-		t.Errorf("borrowed an unavailable book")
-	}
-	if !env.lib.Books["B1"].IsBorrowed {
-		t.Errorf("book wasn't borrowed")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			lib := newSeededLibrary(t,
+				Book{ID: "B1", Title: "The Sussy World", Author: "Sussus Amogus", IsBorrowed: false},
+				Book{ID: "B2", Title: "Goodbye, World", Author: "AM", IsBorrowed: true},
+			)
+			if err := lib.BorrowBook(tt.id); (err != nil) != tt.wantErr {
+				t.Errorf("BorrowBook(%q) error = %v, wantErr: %v", tt.id, err, tt.wantErr)
+			}
+			if !tt.wantErr && !lib.Books[tt.id].IsBorrowed {
+				t.Errorf("BorrowBook(%q): IsBorrowed = false, want true", tt.id)
+			}
+		})
 	}
 }
 
 func TestLibrary_ReturnBook(t *testing.T) {
-	env := newEnv()
-	env.init()
+	tests := []struct {
+		name    string
+		id      string
+		wantErr bool
+	}{
+		{"valid return", "B2", false},
+		{"non-existent book", "IDoNotExist", true},
+		{"not borrowed", "B1", true},
+	}
 
-	err := env.lib.ReturnBook("B2")
-	err2 := env.lib.ReturnBook("IDoNotExist")
-	err3 := env.lib.ReturnBook("B2")
-
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if err2 == nil {
-		t.Errorf("returned a non-existent book")
-	}
-	if err3 == nil {
-		t.Errorf("returned an available book")
-	}
-	if env.lib.Books["B2"].IsBorrowed {
-		t.Errorf("book wasn't returned")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			lib := newSeededLibrary(t,
+				Book{ID: "B1", Title: "The Sussy World", Author: "Sussus Amogus", IsBorrowed: false},
+				Book{ID: "B2", Title: "Goodbye, World", Author: "AM", IsBorrowed: true},
+			)
+			if err := lib.ReturnBook(tt.id); (err != nil) != tt.wantErr {
+				t.Errorf("ReturnBook(%q) error = %v, wantErr %v", tt.id, err, tt.wantErr)
+			}
+			if !tt.wantErr && lib.Books[tt.id].IsBorrowed {
+				t.Errorf("ReturnBook(%q): IsBorrowed = true, want false", tt.id)
+			}
+		})
 	}
 }
 
 func TestLibrary_ListAvailableBooks(t *testing.T) {
-	env := newEnv()
-	env.init()
+	lib := newSeededLibrary(t,
+		Book{ID: "B1", Title: "The Sussy World", Author: "Sussus Amogus", IsBorrowed: false},
+		Book{ID: "B2", Title: "Goodbye, World", Author: "AM", IsBorrowed: true},
+	)
 
-	availableBooks := env.lib.ListAvailableBooks()
+	got := lib.ListAvailableBooks()
+	want := []Book{{ID: "B1", Title: "The Sussy World", Author: "Sussus Amogus", IsBorrowed: false}}
 
-	if !slices.Equal(availableBooks, env.books[0:1]) {
-		t.Errorf("available books don't match")
+	if !slices.Equal(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
