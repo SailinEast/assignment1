@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/SailinEast/assignment1/bank"
 	"github.com/SailinEast/assignment1/company"
 	"github.com/SailinEast/assignment1/library"
 	"github.com/SailinEast/assignment1/shapes"
@@ -42,7 +43,7 @@ func main() {
 		case Company:
 			displayCompany()
 		case Bank:
-			panic("not implemented")
+			displayBank()
 		case Exit:
 			return
 		default:
@@ -120,7 +121,7 @@ func displayCompany() {
 		fmt.Println("Error:", err)
 	}
 	if err := c.AddEmployee(2, company.PartTimeEmployee{
-		ID:          1,
+		ID:          2,
 		Name:        "Jane",
 		HourlyRate:  6.76,
 		HoursWorked: 67,
@@ -128,6 +129,52 @@ func displayCompany() {
 		fmt.Println("Error:", err)
 	}
 	c.ListEmployees()
+}
+
+func displayBank() {
+	b := bank.BankAccount{
+		AccountNumber: "AM0GU5",
+		HolderName:    "Sussus Amogus",
+		Balance:       67,
+	}
+	for {
+		option := promptInt("\n=== BANK ===\n" +
+			"1. Deposit; 2. Withdraw; 3. Balance; 4. Transaction history; 0. Back\n> ")
+		var err error
+		switch option {
+		case 0:
+			return
+		case 1:
+			amount := promptFloat("Amount to deposit: ")
+			err = b.Deposit(amount)
+			if err == nil {
+				fmt.Printf("Deposited %.2f. Money left: %.2f\n", amount, b.GetBalance())
+			}
+		case 2:
+			amount := promptFloat("Amount to withdraw: ")
+			err = b.Withdraw(amount)
+			if err == nil {
+				fmt.Printf("Withdrew %.2f. New balance: %.2f\n", amount, b.GetBalance())
+			}
+		case 3:
+			fmt.Printf("[%s-%s] Account balance: %.2f\n", b.AccountNumber, b.HolderName, b.GetBalance())
+		case 4:
+			fmt.Printf("[%s-%s] Transaction history:", b.AccountNumber, b.HolderName)
+			if len(b.Transactions) == 0 {
+				fmt.Println(" empty")
+				break
+			}
+			for i, t := range b.Transactions {
+				fmt.Printf("\n%d. %s", i+1, t)
+			}
+			fmt.Println()
+		default:
+			fmt.Println("Pick an option between 0 and 4.")
+		}
+		if err != nil {
+			fmt.Println("Error:", err)
+		}
+	}
 }
 
 func getBookFromUserInput() library.Book {
@@ -159,6 +206,17 @@ func promptInt(message string) int {
 	for {
 		raw := promptString(message)
 		val, err := strconv.Atoi(raw)
+		if err == nil {
+			return val
+		}
+		fmt.Println("Please enter a valid number.")
+	}
+}
+
+func promptFloat(message string) float64 {
+	for {
+		raw := promptString(message)
+		val, err := strconv.ParseFloat(raw, 64)
 		if err == nil {
 			return val
 		}
