@@ -148,13 +148,13 @@ func displayBank() {
 			amount := promptFloat("Amount to deposit: ")
 			err = b.Deposit(amount)
 			if err == nil {
-				fmt.Printf("Deposited %.2f. Money left: %.2f\n", amount, b.GetBalance())
+				fmt.Printf("Deposited %.2f. New balance: %.2f\n", amount, b.GetBalance())
 			}
 		case 2:
 			amount := promptFloat("Amount to withdraw: ")
 			err = b.Withdraw(amount)
 			if err == nil {
-				fmt.Printf("Withdrew %.2f. New balance: %.2f\n", amount, b.GetBalance())
+				fmt.Printf("Withdrew %.2f. Balance left: %.2f\n", amount, b.GetBalance())
 			}
 		case 3:
 			fmt.Printf("[%s-%s] Account balance: %.2f\n", b.AccountNumber, b.HolderName, b.GetBalance())
