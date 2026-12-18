@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/SailinEast/assignment1/company"
 	"github.com/SailinEast/assignment1/library"
 	"github.com/SailinEast/assignment1/shapes"
 )
@@ -39,7 +40,7 @@ func main() {
 		case Shapes:
 			displayShapes()
 		case Company:
-			panic("not implemented")
+			displayCompany()
 		case Bank:
 			panic("not implemented")
 		case Exit:
@@ -107,6 +108,26 @@ func displayShapes() {
 		fmt.Printf("%-10s area: %10.2f perimeter: %10.2f\n",
 			reflect.TypeOf(shape).Name(), shape.Area(), shape.Perimeter())
 	}
+}
+
+func displayCompany() {
+	c := company.NewCompany()
+	if err := c.AddEmployee(1, company.FullTimeEmployee{
+		ID:            1,
+		Name:          "John",
+		MonthlySalary: 6767,
+	}); err != nil {
+		fmt.Println("Error:", err)
+	}
+	if err := c.AddEmployee(2, company.PartTimeEmployee{
+		ID:          1,
+		Name:        "Jane",
+		HourlyRate:  6.76,
+		HoursWorked: 67,
+	}); err != nil {
+		fmt.Println("Error:", err)
+	}
+	c.ListEmployees()
 }
 
 func getBookFromUserInput() library.Book {
